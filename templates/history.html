@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Traffic History</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+
+        body{
+            background:#0f172a;
+            color:white;
+        }
+
+        .container{
+            margin-top:40px;
+        }
+
+        .card{
+            background:#1e293b;
+            border:none;
+            border-radius:15px;
+            padding:20px;
+        }
+
+        table{
+            background:white;
+        }
+
+        h2{
+            text-align:center;
+            margin-bottom:20px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="card">
+
+        <h2 style="color:#facc15; text-align:center;">
+             Detection History
+        </h2>
+
+        <div class="mb-3">
+
+            <a href="/" class="btn btn-primary">
+                ← Back To Dashboard
+            </a>
+
+        </div>
+
+        <table class="table table-bordered table-striped">
+
+            <thead class="table-dark">
+
+                <tr>
+
+                    <th>ID</th>
+
+                    <th>Total Vehicles</th>
+
+                    <th>Date & Time</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+            {% for row in records %}
+
+                <tr>
+
+                    <td>{{ row[0] }}</td>
+
+                    <td>{{ row[1] }}</td>
+
+                    <td>{{ row[2] }}</td>
+
+                </tr>
+
+            {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+</body>
+
+</html>

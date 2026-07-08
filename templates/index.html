@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Traffic Detection Dashboard</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+background:#0f172a;
+color:white;
+font-family:Arial,sans-serif;
+}
+
+.card{
+background:#1e293b;
+border:none;
+border-radius:15px;
+padding:20px;
+margin-bottom:20px;
+box-shadow:0 0 10px rgba(0,0,0,.4);
+}
+
+.count{
+font-size:38px;
+font-weight:bold;
+color:#22c55e;
+}
+
+.info-card{
+padding:15px;
+border-radius:12px;
+text-align:center;
+color:white;
+font-weight:bold;
+margin-bottom:15px;
+transition:.3s;
+}
+
+.info-card:hover{
+transform:scale(1.05);
+}
+
+.car{
+background:#2563eb;
+}
+
+.bike{
+background:#16a34a;
+}
+
+.bus{
+background:#ca8a04;
+}
+
+.truck{
+background:#dc2626;
+}
+
+canvas{
+background:white;
+border-radius:10px;
+padding:10px;
+}
+
+img{
+width:100%;
+border-radius:10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container mt-4">
+
+<h1 class="text-center mb-4">
+
+🚦 Real-Time Traffic Detection Dashboard
+
+</h1>
+
+<div class="row">
+
+<div class="col-lg-4">
+
+<div class="card">
+
+<form action="/upload"
+method="POST"
+enctype="multipart/form-data">
+
+<input
+type="file"
+name="video"
+class="form-control"
+required>
+
+<button
+class="btn btn-primary w-100 mt-3">
+
+Upload Video
+
+</button>
+
+</form>
+
+<hr>
+
+<h5 style="color:#facc15;">Total Vehicles</h5>
+
+<div
+id="count"
+class="count">
+
+0
+
+</div>
+
+<hr>
+
+<h5 style="color:#facc15;">Traffic Density</h5>
+
+<h3
+id="density"
+style="color:lime;font-weight:bold;">
+
+LOW
+
+</h3>
+
+<a href="/history" class="btn btn-warning w-100 mt-3">
+    View History
+</a>
+
+<a href="/download_csv" class="btn btn-success w-100 mt-2">
+    📥 Download CSV
+</a>
+
+<a href="/logout" class="btn btn-danger w-100 mt-2">
+    Logout
+</a>
+
+</div>
+
+</div>
+
+<div class="col-lg-8">
+
+<div class="card text-center">
+
+{% if uploaded %}
+
+<img
+src="{{ url_for('video_feed') }}">
+{% else %}
+
+<h4 style="color:#facc15;">
+
+Upload a traffic video to start detection
+
+</h4>
+{% endif %}
+</div>
+
+</div>
+
+</div>
+
+<hr>
+
+<div class="row">
+
+<div class="col-md-3">
+
+<div class="info-card car">
+
+🚗
+
+<h5>Cars</h5>
+
+<h2 id="car">
+
+0
+
+</h2>
+
+</div>
+
+</div>
+
+<div class="col-md-3">
+
+<div class="info-card bike">
+
+🏍
+
+<h5>Bikes</h5>
+
+<h2 id="bike">
+
+0
+
+</h2>
+
+</div>
+
+</div>
+
+<div class="col-md-3">
+
+<div class="info-card bus">
+
+🚌
+
+<h5>Buses</h5>
+
+<h2 id="bus">
+
+0
+
+</h2>
+
+</div>
+
+</div>
+
+<div class="col-md-3">
+
+<div class="info-card truck">
+
+🚛
+
+<h5>Trucks</h5>
+
+<h2 id="truck">
+
+0
+
+</h2>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h4 style="color:#facc15;">
+
+📈 Traffic Trend
+
+</h4>
+
+<canvas id="chart"></canvas>
+
+</div>
+<div class="card mt-4">
+
+<h4 style="color:#facc15;">
+
+🥧 Vehicle Distribution
+
+</h4>
+
+<canvas id="pieChart"></canvas>
+
+</div>
+<script>
+
+
+function updateCount(){
+
+fetch("/count")
+
+.then(res=>res.json())
+
+.then(data=>{
+
+document.getElementById("count").innerHTML=data.total;
+
+});
+
+}
+
+setInterval(updateCount,1000);
+
+updateCount();
+
+function updateVehicle(){
+
+fetch("/vehicle_types")
+
+.then(res=>res.json())
+
+.then(data=>{
+document.getElementById("car").innerHTML = data.car;
+document.getElementById("bike").innerHTML = data.bike;
+document.getElementById("bus").innerHTML = data.bus;
+document.getElementById("truck").innerHTML = data.truck;
+
+});
+
+}
+
+setInterval(updateVehicle,1000);
+
+updateVehicle();
+
+function updateDensity(){
+
+fetch("/density")
+
+.then(res=>res.json())
+
+.then(data=>{
+
+let density=document.getElementById("density");
+
+density.innerHTML=data.level;
+
+density.style.color=data.color;
+
+});
+
+}
+
+setInterval(updateDensity,1000);
+
+updateDensity();
+
+let chart;
+
+function loadGraph(){
+
+fetch("/graph_data")
+
+.then(res=>res.json())
+
+.then(data=>{
+
+const ctx=document.getElementById("chart").getContext("2d");
+
+if(chart){
+
+chart.destroy();
+
+}
+
+chart=new Chart(ctx,{
+
+type:"line",
+
+data:{
+
+labels:data.time,
+
+datasets:[{
+
+label:"Vehicle Count",
+
+data:data.count,
+
+borderColor:"green",
+
+backgroundColor:"rgba(0,255,0,0.2)",
+
+fill:true,
+
+tension:0.4,
+
+borderWidth:3,
+
+pointRadius:3
+
+}]
+
+},
+
+options:{
+
+responsive:true,
+
+plugins:{
+
+legend:{
+
+display:true
+
+}
+
+},
+
+scales:{
+
+y:{
+
+beginAtZero:true
+
+}
+
+}
+
+}
+
+});
+
+});
+
+}
+
+setInterval(loadGraph,3000);
+
+loadGraph();
+let pieChart;
+
+function loadPieChart(){
+
+fetch("/pie_data")
+
+.then(res=>res.json())
+
+.then(data=>{
+
+const ctx=document.getElementById("pieChart").getContext("2d");
+
+if(pieChart){
+
+pieChart.destroy();
+
+}
+
+pieChart=new Chart(ctx,{
+
+type:"pie",
+
+data:{
+
+labels:[
+"Car",
+"Bike",
+"Bus",
+"Truck"
+],
+
+datasets:[{
+
+data:[
+data.car,
+data.bike,
+data.bus,
+data.truck
+],
+
+backgroundColor:[
+"#2563eb",
+"#16a34a",
+"#ca8a04",
+"#dc2626"
+]
+
+}]
+
+},
+
+options:{
+
+responsive:true
+
+}
+
+});
+
+});
+
+}
+
+setInterval(loadPieChart,3000);
+
+loadPieChart();
+
+</script>
+
+</body>
+
+</html>
